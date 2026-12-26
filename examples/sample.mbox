@@ -1,0 +1,27 @@
+From demo@example.org Wed Jan  1 09:00:00 2025
+From: Demo <demo@example.org>
+To: Reader <reader@example.org>
+Date: Wed, 1 Jan 2025 09:00:00 +0000
+Subject: Welcome
+
+Welcome to your sample archive.
+
+From shop@example.org Thu Jan  2 09:00:00 2025
+From: Shop <shop@example.org>
+To: Reader <reader@example.org>
+Date: Thu, 2 Jan 2025 09:00:00 +0000
+Subject: Your receipt
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="demo-part"
+
+--demo-part
+Content-Type: text/plain
+
+Your test receipt is attached.
+--demo-part
+Content-Type: text/plain; name="receipt.txt"
+Content-Disposition: attachment; filename="receipt.txt"
+Content-Transfer-Encoding: base64
+
+U2FtcGxlIHJlY2VpcHQK
+--demo-part--

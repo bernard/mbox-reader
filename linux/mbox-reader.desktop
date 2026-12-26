@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mbox Reader
+Comment=Search and read local email archives
+Exec=mbox-reader
+Icon=mbox-reader
+Terminal=false
+Categories=Office;Email;
+Keywords=mail;archive;mbox;search;

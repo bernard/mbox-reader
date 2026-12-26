@@ -1,0 +1,11 @@
+.venv/
+.buildenv/
+__pycache__/
+build/
+dist/
+*.log
+*.spec
+*.mbox
+!examples/sample.mbox
+*.sqlite*
+.DS_Store
