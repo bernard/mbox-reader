@@ -133,3 +133,36 @@ class TestReader(TestCase):
             buttons['Done'].click()
             self.assertFalse(dialog.isVisible())
             reader.close()
+
+    def test_date_order(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / 'dates.mbox'
+            def message(subject, date):
+                return f'From demo Wed Jan  1 00:00:00 2025\nSubject: {subject}\nDate: {date}\n\nText\n'
+            path.write_text(message('Match late', '1 Jan 2025 10:00:59 +0000')
+                            + message('Missing', '')
+                            + message('Match early', '1 Jan 2025 11:00:01 +0100')
+                            + message('Invalid', 'unknown')
+                            + message('Middle', '1 Jan 2025 10:00:30 +0000') * 101)
+            reader = Reader(root / 'index')
+            reader.open_path(path)
+            reader.worker.wait()
+            app.processEvents()
+            self.assertEqual(reader.rows[0][2], 'Match late')
+            reader.page(100)
+            self.assertEqual(reader.rows[2][2], 'Match early')
+            self.assertEqual({r[2] for r in reader.rows[-2:]}, {'Missing', 'Invalid'})
+            reader.sort_order.setCurrentIndex(1)
+            self.assertEqual(reader.offset, 0)
+            self.assertEqual(reader.rows[0][2], 'Match early')
+            reader.page(100)
+            self.assertEqual(reader.rows[2][2], 'Match late')
+            self.assertEqual({r[2] for r in reader.rows[-2:]}, {'Missing', 'Invalid'})
+            reader.keyword.setText('Match')
+            reader.query()
+            self.assertEqual([r[2] for r in reader.rows], ['Match early', 'Match late'])
+            reader.close()
+            reader = Reader(root / 'index')
+            self.assertEqual(reader.sort_order.currentData(), 'oldest')
+            reader.close()

@@ -141,6 +141,14 @@ class Reader(QMainWindow):
         sidebar = QWidget()
         left = QVBoxLayout(sidebar)
         left.setContentsMargins(0, 0, 8, 0)
+        self.sort_order = QComboBox()
+        self.sort_order.setAccessibleName('Sort messages by date')
+        self.sort_order.addItem('Newest to oldest', 'newest')
+        self.sort_order.addItem('Oldest to newest', 'oldest')
+        if self.db.execute("select v from state where k='sort_order'").fetchone() == ('oldest',):
+            self.sort_order.setCurrentIndex(1)
+        self.sort_order.currentIndexChanged.connect(self.change_sort)
+        line(left, QLabel('Date order'), self.sort_order).setStretch(1, 1)
         self.list = QListWidget()
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list.currentRowChanged.connect(self.read)
@@ -436,6 +444,7 @@ class Reader(QMainWindow):
         self.close_archive_action.setEnabled(False)
         self.recent.setEnabled(False)
         self.choose.setEnabled(False)
+        self.sort_order.setEnabled(False)
         self.change.setEnabled(False)
         self.worker = Worker()
         self.worker.database = self.database
@@ -446,6 +455,7 @@ class Reader(QMainWindow):
 
     def ready(self):
         self.choose.setEnabled(True)
+        self.sort_order.setEnabled(True)
         self.change.setEnabled(True)
         error = self.worker.error
         self.worker = None
@@ -494,6 +504,13 @@ class Reader(QMainWindow):
         self.offset = 0
         self.page(0)
 
+    def change_sort(self):
+        with self.db:
+            self.db.execute("replace into state values('sort_order',?)",
+                            (self.sort_order.currentData(),))
+        self.offset = 0
+        self.page(0)
+
     def page(self, delta):
         if self.worker or not self.path:
             return
@@ -501,13 +518,14 @@ class Reader(QMainWindow):
         try:
             result = archive.search(self.db, self.terms,
                                     self.filter.currentData(), self.offset,
-                                    has_attachments=self.has_attachments.isChecked())
+                                    has_attachments=self.has_attachments.isChecked(),
+                                    oldest_first=self.sort_order.currentData() == 'oldest')
         except Exception as exc:
             return self.warn(exc)
         self.list.clear()
         self.rows = result[:100]
         for sender, date, subject, _, _, _, files, tags in self.rows:
-            details = [date[:10], tags, f'{files} attached' if files else '']
+            details = [date[:16] or "Unknown date", tags, f'{files} attached' if files else '']
             clip = "📎 " if files else ""
             self.list.addItem(f"{clip}{subject or '(No subject)'}\n{sender}\n" + '  ·  '.join(filter(None, details)))
         self.prev.setVisible(self.offset > 0)
